@@ -6,7 +6,8 @@
       "Bash(git commit -m 'Initial commit: HRIP Phase 1 project structure and specifications *)",
       "Bash(git commit -m 'Create comprehensive database schema and migrations *)",
       "Bash(git commit -m 'Implement production-ready authentication system *)",
-      "Bash(git commit -m 'Implement comprehensive user and tenant management API *)"
+      "Bash(git commit -m 'Implement comprehensive user and tenant management API *)",
+      "Bash(git commit -m 'Implement comprehensive claims API with full CRUD operations *)"
     ]
   }
 }

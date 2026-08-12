@@ -674,24 +674,432 @@ Authorization: Bearer <access_token>
 
 ---
 
-## Next Endpoints (Sprint 3)
+## Claims Management Endpoints
 
-The following endpoints will be implemented in Sprint 3:
+### POST /claims
 
-### Claims Endpoints
-- `GET /claims` - List claims (with filters)
-- `POST /claims` - Create claim from ingested data
-- `GET /claims/{id}` - Get claim detail with all relationships
-- `PUT /claims/{id}` - Update claim (soft corrections only)
-- `GET /claims/{id}/findings` - Get validation findings
+Create a new claim.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "claimId": "CLM-2026-08-00001",
+  "patientId": "uuid",
+  "encounterId": "uuid",
+  "payerId": "BCBS",
+  "providerNPI": "1234567890",
+  "billType": "11",
+  "frequencyCode": "1",
+  "admissionDate": "2026-08-01T00:00:00Z",
+  "dischargeDate": "2026-08-05T00:00:00Z",
+  "sourceSystem": "csv",
+  "externalId": "ext123"
+}
+```
+
+**Response (201):**
+```json
+{
+  "success": true,
+  "data": {
+    "claim": {
+      "id": "uuid",
+      "claimId": "CLM-2026-08-00001",
+      "patientId": "uuid",
+      "encounterId": "uuid",
+      "payerId": "BCBS",
+      "providerNPI": "1234567890",
+      "billType": "11",
+      "frequencyCode": "1",
+      "admissionDate": "2026-08-01T00:00:00Z",
+      "dischargeDate": "2026-08-05T00:00:00Z",
+      "validationStatus": "pending",
+      "workflowStatus": "DRAFT",
+      "sourceSystem": "csv",
+      "diagnoses": [],
+      "procedures": [],
+      "charges": [],
+      "createdAt": "2026-08-12T10:30:00Z",
+      "updatedAt": "2026-08-12T10:30:00Z"
+    }
+  }
+}
+```
+
+---
+
+### GET /claims
+
+List claims with filtering and pagination.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Query Parameters:**
+- `limit`: 1-100 (default: 50)
+- `offset`: Pagination offset (default: 0)
+- `status`: Filter by validation status (pending, passed, failed)
+- `payer_id`: Filter by payer
+- `workflow_status`: Filter by workflow status
+- `assigned_to`: Filter by assigned user
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "claims": [...],
+    "pagination": {
+      "total": 150,
+      "limit": 50,
+      "offset": 0,
+      "hasMore": true
+    }
+  }
+}
+```
+
+---
+
+### GET /claims/:id
+
+Get claim details with all relationships.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "claim": {
+      "id": "uuid",
+      "claimId": "CLM-2026-08-00001",
+      "patientId": "uuid",
+      "encounterId": "uuid",
+      "payerId": "BCBS",
+      "providerNPI": "1234567890",
+      "billType": "11",
+      "frequencyCode": "1",
+      "admissionDate": "2026-08-01T00:00:00Z",
+      "dischargeDate": "2026-08-05T00:00:00Z",
+      "validationStatus": "pending",
+      "workflowStatus": "DRAFT",
+      "sourceSystem": "csv",
+      "diagnoses": [
+        {
+          "id": "uuid",
+          "code": "I10",
+          "codeSystem": "ICD-10-CM",
+          "description": "Essential hypertension",
+          "diagnosisType": "primary",
+          "sequenceNumber": 1,
+          "presentOnAdmission": "Y"
+        }
+      ],
+      "procedures": [
+        {
+          "id": "uuid",
+          "code": "99285",
+          "codeSystem": "CPT",
+          "description": "Emergency evaluation",
+          "serviceDate": "2026-08-01T00:00:00Z",
+          "providerNPI": "1234567890",
+          "units": 1,
+          "modifiers": ["25"]
+        }
+      ],
+      "charges": [
+        {
+          "id": "uuid",
+          "chargeCode": "CH001",
+          "description": "ER visit",
+          "amount": 2500000,
+          "units": 1,
+          "rate": 2500000,
+          "serviceDate": "2026-08-01T00:00:00Z"
+        }
+      ],
+      "createdAt": "2026-08-12T10:30:00Z",
+      "updatedAt": "2026-08-12T10:30:00Z"
+    }
+  }
+}
+```
+
+---
+
+### PUT /claims/:id
+
+Update claim (soft corrections only).
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "payerId": "AETNA",
+  "providerNPI": "9876543210"
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "claim": { /* updated claim */ }
+  }
+}
+```
+
+---
+
+### POST /claims/:id/diagnoses
+
+Add diagnosis to claim.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "code": "E11",
+  "codeSystem": "ICD-10-CM",
+  "description": "Type 2 diabetes mellitus",
+  "diagnosisType": "secondary",
+  "sequenceNumber": 2,
+  "presentOnAdmission": "Y"
+}
+```
+
+**Response (201):**
+```json
+{
+  "success": true,
+  "data": {
+    "diagnosis": {
+      "id": "uuid",
+      "code": "E11",
+      "codeSystem": "ICD-10-CM",
+      "description": "Type 2 diabetes mellitus",
+      "diagnosisType": "secondary",
+      "sequenceNumber": 2,
+      "presentOnAdmission": "Y"
+    }
+  }
+}
+```
+
+---
+
+### POST /claims/:id/procedures
+
+Add procedure to claim.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "code": "93000",
+  "codeSystem": "CPT",
+  "description": "Electrocardiogram",
+  "serviceDate": "2026-08-01T00:00:00Z",
+  "providerNPI": "1234567890",
+  "units": 1,
+  "modifiers": ["26"]
+}
+```
+
+**Response (201):**
+```json
+{
+  "success": true,
+  "data": {
+    "procedure": {
+      "id": "uuid",
+      "code": "93000",
+      "codeSystem": "CPT",
+      "description": "Electrocardiogram",
+      "serviceDate": "2026-08-01T00:00:00Z",
+      "providerNPI": "1234567890",
+      "units": 1,
+      "modifiers": ["26"]
+    }
+  }
+}
+```
+
+---
+
+### POST /claims/:id/charges
+
+Add charge to claim.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "chargeCode": "CH002",
+  "description": "EKG service",
+  "amount": 15000,
+  "units": 1,
+  "rate": 15000,
+  "serviceDate": "2026-08-01T00:00:00Z"
+}
+```
+
+**Response (201):**
+```json
+{
+  "success": true,
+  "data": {
+    "charge": {
+      "id": "uuid",
+      "chargeCode": "CH002",
+      "description": "EKG service",
+      "amount": 15000,
+      "units": 1,
+      "rate": 15000,
+      "serviceDate": "2026-08-01T00:00:00Z"
+    }
+  }
+}
+```
+
+---
+
+### POST /claims/:id/notes
+
+Add note to claim.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "text": "Verified patient coverage before submission",
+  "noteType": "internal"
+}
+```
+
+**Response (201):**
+```json
+{
+  "success": true,
+  "data": {
+    "note": {
+      "id": "uuid",
+      "claimId": "uuid",
+      "authorId": "uuid",
+      "text": "Verified patient coverage before submission",
+      "noteType": "internal",
+      "createdAt": "2026-08-12T10:30:00Z"
+    }
+  }
+}
+```
+
+---
+
+### GET /claims/:id/notes
+
+Get all notes for claim.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "notes": [
+      {
+        "id": "uuid",
+        "claimId": "uuid",
+        "authorId": "uuid",
+        "text": "Verified patient coverage",
+        "noteType": "internal",
+        "createdAt": "2026-08-12T10:30:00Z"
+      }
+    ]
+  }
+}
+```
+
+---
+
+### POST /claims/:id/assign
+
+Assign claim to user (manager/admin).
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "userId": "analyst_user_id"
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Claim assigned successfully"
+  }
+}
+```
+
+---
+
+## Next Endpoints (Sprint 4+)
+
+The following endpoints will be implemented in future sprints:
+
+### Validation Findings Endpoints
+- `GET /claims/{id}/findings` - Get validation findings for claim
 - `POST /claims/{id}/validate` - Manually trigger validation
-- `GET /claims/{id}/history` - Get claim audit trail
-- `POST /claims/{id}/notes` - Add claim note
+- `GET /claims/{id}/history` - Get claim audit trail (validation events)
 
 ### Queue Endpoints
-- `GET /queue` - Get work queue (with filtering)
-- `POST /queue/assign` - Assign claim to user
-- `POST /queue/bulk-assign` - Bulk assign claims
+- `GET /queue` - Get work queue (with intelligent filtering)
+- `POST /queue/bulk-assign` - Bulk assign claims to users
+- `POST /queue/bulk-update-status` - Bulk update claim statuses
 
 ### Rules Endpoints
 - `GET /rules` - List rules (with filtering)
@@ -699,6 +1107,12 @@ The following endpoints will be implemented in Sprint 3:
 - `PUT /rules/{id}` - Update rule (admin only)
 - `DELETE /rules/{id}` - Delete rule (admin only)
 - `GET /rules/{id}/versions` - Get rule version history
+
+### Analytics Endpoints
+- `GET /analytics/dashboard` - Executive dashboard
+- `GET /analytics/claims` - Claim analytics
+- `GET /analytics/denials` - Denial analysis
+- `GET /analytics/leakage` - Revenue leakage metrics
 
 ---
 
@@ -751,4 +1165,4 @@ curl -X GET "http://localhost:3001/api/v1/users?limit=10&offset=0" \
 ---
 
 **Last Updated:** 2026-08-12  
-**Status:** Phase 1 - User & Tenant Management Complete
+**Status:** Phase 1 - Claims API Complete
