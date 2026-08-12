@@ -1087,6 +1087,344 @@ Authorization: Bearer <access_token>
 
 ---
 
+## Validation Findings Endpoints
+
+### POST /claims/:claimId/findings
+
+Create a validation finding for a claim.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "findingType": "CODING",
+  "severity": "BLOCK",
+  "title": "Invalid ICD-10 Code",
+  "description": "Diagnosis code I10X is not valid.",
+  "explanation": "I10X is not a valid ICD-10-CM code. Did you mean I10?",
+  "evidence": "Code submitted: I10X. Valid code structure: I10",
+  "recommendedAction": "Change I10X to I10 (Essential hypertension)",
+  "ruleId": "ICD-VALIDITY-001",
+  "ruleVersion": 1,
+  "source": "deterministic",
+  "relatedEntity": {
+    "type": "diagnosis",
+    "id": "diagnosis_uuid",
+    "value": "I10X"
+  }
+}
+```
+
+**Response (201):**
+```json
+{
+  "success": true,
+  "data": {
+    "finding": {
+      "id": "uuid",
+      "claimId": "uuid",
+      "findingType": "CODING",
+      "severity": "BLOCK",
+      "title": "Invalid ICD-10 Code",
+      "description": "Diagnosis code I10X is not valid.",
+      "explanation": "I10X is not a valid ICD-10-CM code. Did you mean I10?",
+      "evidence": "Code submitted: I10X. Valid code structure: I10",
+      "recommendedAction": "Change I10X to I10 (Essential hypertension)",
+      "ruleId": "ICD-VALIDITY-001",
+      "ruleVersion": 1,
+      "confidenceScore": 1.0,
+      "source": "deterministic",
+      "relatedEntity": {
+        "type": "diagnosis",
+        "id": "diagnosis_uuid",
+        "value": "I10X"
+      },
+      "createdAt": "2026-08-12T10:30:00Z"
+    }
+  }
+}
+```
+
+---
+
+### GET /claims/:claimId/findings
+
+Get all findings for a claim with optional filtering.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Query Parameters:**
+- `severity`: Filter by PASS|WARNING|ERROR|BLOCK
+- `finding_type`: Filter by finding type (CODING, DEMOGRAPHIC, etc.)
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "findings": [
+      {
+        "id": "uuid",
+        "claimId": "uuid",
+        "findingType": "CODING",
+        "severity": "BLOCK",
+        "title": "Invalid ICD-10 Code",
+        "description": "...",
+        "explanation": "...",
+        "evidence": "...",
+        "recommendedAction": "...",
+        "source": "deterministic",
+        "createdAt": "2026-08-12T10:30:00Z"
+      }
+    ],
+    "count": 1
+  }
+}
+```
+
+---
+
+### GET /claims/:claimId/findings/summary
+
+Get validation summary for a claim.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "summary": {
+      "claimId": "uuid",
+      "totalFindings": 5,
+      "passCount": 2,
+      "warningCount": 1,
+      "errorCount": 1,
+      "blockCount": 1,
+      "canSubmit": false,
+      "riskLevel": "CRITICAL",
+      "blockingFindings": [
+        {
+          "id": "uuid",
+          "findingType": "CODING",
+          "severity": "BLOCK",
+          "title": "Invalid ICD-10 Code",
+          "description": "..."
+        }
+      ]
+    }
+  }
+}
+```
+
+---
+
+### GET /claims/:claimId/findings/readiness
+
+Check if claim is ready for submission.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "readiness": {
+      "isReady": false,
+      "blockingIssues": [
+        {
+          "id": "uuid",
+          "findingType": "CODING",
+          "severity": "BLOCK",
+          "title": "Invalid ICD-10 Code",
+          "description": "..."
+        }
+      ],
+      "warnings": [
+        {
+          "id": "uuid",
+          "findingType": "DEMOGRAPHIC",
+          "severity": "WARNING",
+          "title": "Patient age unusual for diagnosis",
+          "description": "..."
+        }
+      ],
+      "message": "Claim has 1 blocking issue(s) that must be resolved before submission."
+    }
+  }
+}
+```
+
+---
+
+### POST /claims/:claimId/findings/bulk
+
+Create multiple findings at once.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+[
+  {
+    "findingType": "CODING",
+    "severity": "BLOCK",
+    "title": "Invalid ICD-10 Code",
+    "description": "...",
+    "explanation": "...",
+    "evidence": "...",
+    "recommendedAction": "...",
+    "source": "deterministic"
+  },
+  {
+    "findingType": "DEMOGRAPHIC",
+    "severity": "WARNING",
+    "title": "Age mismatch",
+    "description": "...",
+    "explanation": "...",
+    "evidence": "...",
+    "recommendedAction": "...",
+    "source": "deterministic"
+  }
+]
+```
+
+**Response (201):**
+```json
+{
+  "success": true,
+  "data": {
+    "findings": [...],
+    "count": 2
+  }
+}
+```
+
+---
+
+### GET /claims/:claimId/findings/:findingId
+
+Get a specific finding by ID.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "finding": {
+      "id": "uuid",
+      "claimId": "uuid",
+      "findingType": "CODING",
+      "severity": "BLOCK",
+      "title": "Invalid ICD-10 Code",
+      "description": "...",
+      "explanation": "...",
+      "evidence": "...",
+      "recommendedAction": "...",
+      "source": "deterministic",
+      "createdAt": "2026-08-12T10:30:00Z"
+    }
+  }
+}
+```
+
+---
+
+### GET /claims/:claimId/findings/by-severity/:severity
+
+Get findings filtered by severity level.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Path Parameters:**
+- `severity`: PASS | WARNING | ERROR | BLOCK
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "findings": [...],
+    "count": 3
+  }
+}
+```
+
+---
+
+### GET /claims/:claimId/findings/by-type/:type
+
+Get findings filtered by finding type.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Path Parameters:**
+- `type`: CODING | DEMOGRAPHIC | COVERAGE | AUTHORIZATION | etc.
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "findings": [...],
+    "count": 2
+  }
+}
+```
+
+---
+
+### DELETE /claims/:claimId/findings
+
+Clear all findings for a claim.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Deleted 5 findings",
+    "deletedCount": 5
+  }
+}
+```
+
+---
+
 ## Next Endpoints (Sprint 4+)
 
 The following endpoints will be implemented in future sprints:
