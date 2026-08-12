@@ -315,6 +315,45 @@ export class ClaimRepository {
         updated_at: new Date(),
       });
   }
+
+  async updateDenialPrediction(
+    id: string,
+    updates: {
+      estimated_denial_probability: number;
+      estimated_denial_risk: string;
+      denial_risk_factors?: string;
+      last_denial_prediction_at: Date;
+    }
+  ): Promise<void> {
+    await this.db('claims')
+      .where('id', id)
+      .update({
+        estimated_denial_probability: updates.estimated_denial_probability,
+        estimated_denial_risk: updates.estimated_denial_risk,
+        denial_risk_factors: updates.denial_risk_factors,
+        last_denial_prediction_at: updates.last_denial_prediction_at,
+        updated_at: new Date(),
+      });
+  }
+
+  async updateDenialStatus(
+    id: string,
+    status: 'NOT_SUBMITTED' | 'SUBMITTED' | 'PAID' | 'DENIED' | 'APPEALED' | 'RESOLVED'
+  ): Promise<void> {
+    await this.db('claims')
+      .where('id', id)
+      .update({
+        denial_status: status,
+        updated_at: new Date(),
+      });
+  }
+
+  async listByTenantSimple(tenantId: string, limit?: number): Promise<ClaimRecord[]> {
+    return this.db('claims')
+      .where('tenant_id', tenantId)
+      .orderBy('created_at', 'desc')
+      .limit(limit || 50);
+  }
 }
 
 export function getClaimRepository(): ClaimRepository {

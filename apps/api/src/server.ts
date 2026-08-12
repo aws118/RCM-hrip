@@ -8,6 +8,7 @@ import { createUsersRouter } from './routes/users.js';
 import { createTenantsRouter } from './routes/tenants.js';
 import { createClaimsRouter } from './routes/claims.js';
 import { createFindingsRouter } from './routes/findings.js';
+import { createDenialPredictionsRouter } from './routes/denial-predictions.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { requestLogger } from './middleware/request-logger.js';
 
@@ -42,6 +43,8 @@ app.use('/api/v1/users', createUsersRouter());
 app.use('/api/v1/tenants', createTenantsRouter());
 app.use('/api/v1/claims', createClaimsRouter());
 app.use('/api/v1/claims/:claimId/findings', createFindingsRouter());
+app.use('/api/v1', createDenialPredictionsRouter());
+app.use('/api/v1/denial-analysis', createDenialPredictionsRouter());
 
 // 404 handler
 app.use((req, res) => {

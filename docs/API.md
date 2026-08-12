@@ -1425,6 +1425,209 @@ Authorization: Bearer <access_token>
 
 ---
 
+## Denial Prediction Endpoints (Phase 2)
+
+### POST /claims/:claimId/denial-prediction
+
+Predict denial probability for a claim based on validation findings and claim characteristics.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "prediction": {
+      "id": "pred_uuid",
+      "claimId": "uuid",
+      "denialProbability": 0.65,
+      "riskLevel": "HIGH",
+      "riskExplanation": "This claim has a 65.0% estimated denial probability based on 3 risk factors...",
+      "topRiskFactors": [
+        {
+          "name": "Missing provider NPI",
+          "score": 0.25,
+          "category": "provider",
+          "explanation": "Claims without valid provider NPI are commonly denied"
+        },
+        {
+          "name": "2 validation errors",
+          "score": 0.30,
+          "category": "validation",
+          "explanation": "Coding or data quality issues"
+        }
+      ],
+      "contributingFindings": ["finding_uuid_1", "finding_uuid_2"],
+      "modelVersion": "1.0.0",
+      "modelConfidence": 75,
+      "createdAt": "2026-08-12T10:30:00Z"
+    }
+  }
+}
+```
+
+---
+
+### GET /claims/:claimId/denial-prediction
+
+Retrieve stored denial prediction for a claim.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "prediction": { /* same structure as above */ }
+  }
+}
+```
+
+**Response (404):**
+```json
+{
+  "success": false,
+  "error": {
+    "code": "NOT_FOUND",
+    "message": "No prediction found for this claim"
+  }
+}
+```
+
+---
+
+### GET /claims/:claimId/denial-risk-factors
+
+Get detailed risk analysis with actionable recommendations.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "analysis": {
+      "claimId": "uuid",
+      "denialProbability": 0.65,
+      "riskLevel": "HIGH",
+      "riskFactors": [
+        {
+          "name": "Missing provider NPI",
+          "score": 0.25,
+          "category": "provider",
+          "explanation": "Claims without valid provider NPI are commonly denied"
+        }
+      ],
+      "riskExplanation": "This claim has elevated denial risk...",
+      "recommendations": [
+        "Review and resolve all blocking validation issues before submission",
+        "Verify provider credentials and NPI validity",
+        "Confirm patient coverage and authorization status"
+      ]
+    }
+  }
+}
+```
+
+---
+
+### POST /claims/:claimId/denial-outcome
+
+Record actual claim outcome after payer response.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "outcomeStatus": "DENIED",
+  "denialCode": "COB",
+  "denialReason": "Claim is secondary to Blue Cross",
+  "billedAmount": 25000,
+  "paidAmount": 0,
+  "deniedAmount": 25000,
+  "responseDate": "2026-08-15T14:30:00Z"
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Denial outcome recorded successfully",
+    "claimId": "uuid"
+  }
+}
+```
+
+---
+
+### GET /denial-analysis/stats
+
+Get aggregated denial statistics for the tenant.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "stats": {
+      "totalClaims": 342,
+      "totalPredictions": 320,
+      "highRiskClaims": 28,
+      "denialStats": {
+        "averageDenialProbability": 0.38,
+        "riskDistribution": {
+          "LOW": 180,
+          "MEDIUM": 92,
+          "HIGH": 38,
+          "CRITICAL": 10
+        },
+        "actualDenials": {
+          "totalDenials": 45,
+          "totalDeniedAmount": 112500,
+          "averageDeniedAmount": 2500,
+          "denialRate": 0.13,
+          "topDenialCodes": [
+            {
+              "code": "COB",
+              "count": 12
+            },
+            {
+              "code": "AUTH",
+              "count": 8
+            }
+          ]
+        }
+      }
+    }
+  }
+}
+```
+
+---
+
 ## Next Endpoints (Sprint 4+)
 
 The following endpoints will be implemented in future sprints:
