@@ -1,0 +1,221 @@
+groups:
+  - name: api_alerts
+    interval: 30s
+    rules:
+      # High error rate
+      - alert: HighErrorRate
+        expr: 'rate(http_errors_total[5m]) > 0.05'
+        for: 5m
+        labels:
+          severity: warning
+          component: api
+        annotations:
+          summary: 'High error rate detected on API'
+          description: 'API error rate is {{ $value | humanizePercentage }} (threshold: 5%)'
+
+      # Critical error rate
+      - alert: CriticalErrorRate
+        expr: 'rate(http_errors_total[5m]) > 0.1'
+        for: 2m
+        labels:
+          severity: critical
+          component: api
+        annotations:
+          summary: 'Critical error rate detected on API'
+          description: 'API error rate is {{ $value | humanizePercentage }} (threshold: 10%)'
+
+      # High response latency
+      - alert: HighResponseLatency
+        expr: 'histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 1'
+        for: 5m
+        labels:
+          severity: warning
+          component: api
+        annotations:
+          summary: 'High API response latency'
+          description: 'P95 response time is {{ $value | humanizeDuration }}'
+
+      # Server error spike
+      - alert: ServerErrorSpike
+        expr: 'increase(http_errors_total{status_code=~"5.."}[5m]) > 10'
+        for: 2m
+        labels:
+          severity: critical
+          component: api
+        annotations:
+          summary: 'Server error spike detected'
+          description: '{{ $value | humanize }} server errors in last 5 minutes'
+
+      # API down
+      - alert: ApiDown
+        expr: 'up{job="api"} == 0'
+        for: 1m
+        labels:
+          severity: critical
+          component: api
+        annotations:
+          summary: 'API is down'
+          description: 'API has been unreachable for 1 minute'
+
+  - name: database_alerts
+    interval: 30s
+    rules:
+      # High database query latency
+      - alert: HighDatabaseLatency
+        expr: 'histogram_quantile(0.95, rate(db_query_duration_seconds_bucket[5m])) > 1'
+        for: 5m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: 'High database query latency'
+          description: 'P95 query time is {{ $value | humanizeDuration }}'
+
+      # Database connection pool exhausted
+      - alert: DatabaseConnectionPoolExhausted
+        expr: 'db_connections_active / (db_connections_active + db_connections_idle) > 0.9'
+        for: 2m
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: 'Database connection pool nearly exhausted'
+          description: 'Connection pool utilization is {{ $value | humanizePercentage }}'
+
+      # Database down
+      - alert: DatabaseDown
+        expr: 'up{job="postgres"} == 0'
+        for: 1m
+        labels:
+          severity: critical
+          component: database
+        annotations:
+          summary: 'PostgreSQL database is down'
+          description: 'Database has been unreachable for 1 minute'
+
+      # High number of active connections
+      - alert: HighDatabaseConnections
+        expr: 'db_connections_active > 15'
+        for: 5m
+        labels:
+          severity: warning
+          component: database
+        annotations:
+          summary: 'High number of active database connections'
+          description: 'Currently {{ $value | humanize }} active connections'
+
+  - name: business_alerts
+    interval: 60s
+    rules:
+      # High denial rate
+      - alert: HighDenialRate
+        expr: 'denial_rate > 15'
+        for: 15m
+        labels:
+          severity: warning
+          component: business
+        annotations:
+          summary: 'Elevated denial rate detected'
+          description: 'Denial rate is {{ $value | humanize }}% (threshold: 15%)'
+
+      # Critical denial rate
+      - alert: CriticalDenialRate
+        expr: 'denial_rate > 25'
+        for: 5m
+        labels:
+          severity: critical
+          component: business
+        annotations:
+          summary: 'Critical denial rate detected'
+          description: 'Denial rate is {{ $value | humanize }}% (threshold: 25%)'
+
+      # Revenue leakage detected
+      - alert: RevenueLeakageDetected
+        expr: 'increase(revenue_leakage_detected_total[1h]) > 50000'
+        for: 5m
+        labels:
+          severity: warning
+          component: business
+        annotations:
+          summary: 'Significant revenue leakage detected'
+          description: '${{ $value | humanize }} in leakage detected in the last hour'
+
+      # Critical revenue leakage
+      - alert: CriticalRevenueLeakage
+        expr: 'increase(revenue_leakage_detected_total[1h]) > 500000'
+        for: 2m
+        labels:
+          severity: critical
+          component: business
+        annotations:
+          summary: 'Critical revenue leakage detected'
+          description: '${{ $value | humanize }} in leakage detected in the last hour'
+
+      # Low claim processing rate
+      - alert: LowClaimProcessingRate
+        expr: 'rate(claims_processed_total[15m]) < 0.1'
+        for: 15m
+        labels:
+          severity: warning
+          component: business
+        annotations:
+          summary: 'Low claim processing rate'
+          description: 'Processing rate is {{ $value | humanize }} claims/second'
+
+  - name: system_alerts
+    interval: 30s
+    rules:
+      # High memory usage
+      - alert: HighMemoryUsage
+        expr: 'node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes < 0.1'
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: 'High memory usage detected'
+          description: 'Available memory is {{ $value | humanizePercentage }}'
+
+      # High CPU usage
+      - alert: HighCpuUsage
+        expr: '(1 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m]))) > 0.8'
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: 'High CPU usage detected'
+          description: 'CPU utilization is {{ $value | humanizePercentage }}'
+
+      # Disk space low
+      - alert: DiskSpaceLow
+        expr: 'node_filesystem_avail_bytes{fstype!~"tmpfs"} / node_filesystem_size_bytes < 0.1'
+        for: 5m
+        labels:
+          severity: warning
+          component: system
+        annotations:
+          summary: 'Low disk space'
+          description: 'Available disk space is {{ $value | humanizePercentage }}'
+
+      # Disk space critical
+      - alert: DiskSpaceCritical
+        expr: 'node_filesystem_avail_bytes{fstype!~"tmpfs"} / node_filesystem_size_bytes < 0.05'
+        for: 2m
+        labels:
+          severity: critical
+          component: system
+        annotations:
+          summary: 'Critical disk space situation'
+          description: 'Available disk space is {{ $value | humanizePercentage }}'
+
+      # Node down
+      - alert: NodeDown
+        expr: 'up{job="node"} == 0'
+        for: 1m
+        labels:
+          severity: critical
+          component: system
+        annotations:
+          summary: 'Node exporter is down'
+          description: 'Node has been unreachable for 1 minute'

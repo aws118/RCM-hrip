@@ -1,0 +1,161 @@
+global:
+  resolve_timeout: 5m
+  slack_api_url: '${SLACK_WEBHOOK_URL}'
+  pagerduty_url: 'https://events.pagerduty.com/v2/enqueue'
+
+# Templates for notification messages
+templates:
+  - '/etc/alertmanager/templates/*.tmpl'
+
+# The root route with all parameters, which are inherited by the child routes if they are not overwritten.
+route:
+  # The labels by which incoming alerts are grouped together.
+  group_by: ['alertname', 'cluster', 'service']
+
+  # How long to initially wait to send a notification for a group of alerts.
+  group_wait: 30s
+
+  # How long to wait before sending a notification about new alerts added to a group of alerts that already have been sent an initial notification.
+  group_interval: 5m
+
+  # How long an alert will continue firing before it is resolved.
+  repeat_interval: 4h
+
+  # The notification receiver to use if an alert does not have labels that match any of the child routes.
+  receiver: 'default'
+
+  # The child routes.
+  routes:
+    # Critical alerts
+    - match:
+        severity: critical
+      receiver: 'critical'
+      group_wait: 10s
+      group_interval: 1m
+      repeat_interval: 30m
+      routes:
+        - match:
+            component: api
+          receiver: 'api-critical'
+        - match:
+            component: database
+          receiver: 'database-critical'
+        - match:
+            component: business
+          receiver: 'business-critical'
+
+    # Warning alerts
+    - match:
+        severity: warning
+      receiver: 'warning'
+      group_wait: 1m
+      group_interval: 10m
+      repeat_interval: 8h
+
+    # Info alerts
+    - match:
+        severity: info
+      receiver: 'info'
+      group_wait: 5m
+
+# Notification receivers
+receivers:
+  - name: 'default'
+    slack_configs:
+      - channel: '#alerts'
+        title: 'Alert: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+        color: '{{ if eq .Status "firing" }}danger{{ else }}good{{ end }}'
+        send_resolved: true
+
+  - name: 'critical'
+    slack_configs:
+      - channel: '#critical-alerts'
+        title: '🚨 CRITICAL: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+        color: 'danger'
+        send_resolved: true
+    pagerduty_configs:
+      - service_key: '${PAGERDUTY_SERVICE_KEY}'
+        description: '{{ .GroupLabels.alertname }}'
+        details:
+          firing: '{{ .Alerts.Firing | len }}'
+          resolved: '{{ .Alerts.Resolved | len }}'
+
+  - name: 'api-critical'
+    slack_configs:
+      - channel: '#api-alerts'
+        title: '🚨 API CRITICAL: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+        color: 'danger'
+        send_resolved: true
+    email_configs:
+      - to: 'oncall@example.com'
+        from: 'alertmanager@example.com'
+        smarthost: 'smtp.example.com:587'
+        auth_username: 'alertmanager@example.com'
+        auth_password: '${SMTP_PASSWORD}'
+        headers:
+          Subject: 'CRITICAL: API Alert - {{ .GroupLabels.alertname }}'
+
+  - name: 'database-critical'
+    slack_configs:
+      - channel: '#database-alerts'
+        title: '🚨 DATABASE CRITICAL: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+        color: 'danger'
+        send_resolved: true
+    pagerduty_configs:
+      - service_key: '${PAGERDUTY_DB_SERVICE_KEY}'
+        description: '{{ .GroupLabels.alertname }}'
+
+  - name: 'business-critical'
+    slack_configs:
+      - channel: '#revenue-alerts'
+        title: '💰 REVENUE CRITICAL: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+        color: 'danger'
+        send_resolved: true
+    email_configs:
+      - to: 'revenue-team@example.com'
+        from: 'alertmanager@example.com'
+        smarthost: 'smtp.example.com:587'
+        auth_username: 'alertmanager@example.com'
+        auth_password: '${SMTP_PASSWORD}'
+
+  - name: 'warning'
+    slack_configs:
+      - channel: '#warnings'
+        title: '⚠️ WARNING: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+        color: 'warning'
+        send_resolved: true
+
+  - name: 'info'
+    slack_configs:
+      - channel: '#info'
+        title: 'ℹ️ INFO: {{ .GroupLabels.alertname }}'
+        text: '{{ range .Alerts }}{{ .Annotations.description }}{{ end }}'
+        color: 'good'
+        send_resolved: false
+
+# Grouping to stop notifications if the alert has not actually changed.
+inhibit_rules:
+  # Inhibit warning and info if critical alert exists
+  - source_match:
+      severity: 'critical'
+    target_match_re:
+      severity: 'warning|info'
+    equal: ['alertname', 'dev', 'instance']
+
+  # Inhibit info if warning alert exists
+  - source_match:
+      severity: 'warning'
+    target_match:
+      severity: 'info'
+    equal: ['alertname', 'dev', 'instance']
+
+  # Inhibit if alert is being resolved
+  - source_match:
+      severity: 'info'
+    equal: ['alertname', 'dev', 'instance']

@@ -1,0 +1,135 @@
+{
+  "dashboard": {
+    "title": "HRIP Business Metrics",
+    "description": "Healthcare Revenue Intelligence Platform - Business KPIs",
+    "tags": ["business", "revenue", "hrip"],
+    "timezone": "browser",
+    "panels": [
+      {
+        "id": 1,
+        "title": "Claims Processed (24h)",
+        "type": "stat",
+        "gridPos": { "x": 0, "y": 0, "w": 6, "h": 4 },
+        "targets": [
+          {
+            "expr": "increase(claims_processed_total[24h])"
+          }
+        ]
+      },
+      {
+        "id": 2,
+        "title": "Denial Rate",
+        "type": "stat",
+        "gridPos": { "x": 6, "y": 0, "w": 6, "h": 4 },
+        "targets": [
+          {
+            "expr": "denial_rate"
+          }
+        ],
+        "unit": "percent",
+        "thresholds": {
+          "mode": "absolute",
+          "steps": [
+            { "color": "green", "value": null },
+            { "color": "yellow", "value": 15 },
+            { "color": "red", "value": 25 }
+          ]
+        }
+      },
+      {
+        "id": 3,
+        "title": "Denial Prediction Accuracy",
+        "type": "stat",
+        "gridPos": { "x": 12, "y": 0, "w": 6, "h": 4 },
+        "targets": [
+          {
+            "expr": "denial_prediction_accuracy"
+          }
+        ],
+        "unit": "percent"
+      },
+      {
+        "id": 4,
+        "title": "Revenue Leakage Detected (24h)",
+        "type": "stat",
+        "gridPos": { "x": 18, "y": 0, "w": 6, "h": 4 },
+        "targets": [
+          {
+            "expr": "increase(revenue_leakage_detected_total[24h])"
+          }
+        ],
+        "unit": "dollars"
+      },
+      {
+        "id": 5,
+        "title": "Denial Rate Trend",
+        "type": "graph",
+        "gridPos": { "x": 0, "y": 4, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "denial_rate"
+          }
+        ],
+        "yaxes": [
+          { "label": "Percent" }
+        ]
+      },
+      {
+        "id": 6,
+        "title": "Claims Processing Rate",
+        "type": "graph",
+        "gridPos": { "x": 12, "y": 4, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "rate(claims_processed_total[15m])",
+            "legendFormat": "{{ status }}"
+          }
+        ],
+        "yaxes": [
+          { "label": "Claims/sec" }
+        ]
+      },
+      {
+        "id": 7,
+        "title": "Revenue Leakage by Type",
+        "type": "piechart",
+        "gridPos": { "x": 0, "y": 12, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "sum(increase(revenue_leakage_detected_total[24h])) by (leakage_type)"
+          }
+        ]
+      },
+      {
+        "id": 8,
+        "title": "Leakage Recovery Rate",
+        "type": "graph",
+        "gridPos": { "x": 12, "y": 12, "w": 12, "h": 8 },
+        "targets": [
+          {
+            "expr": "(increase(revenue_leakage_recovered_total[24h]) / increase(revenue_leakage_detected_total[24h])) * 100"
+          }
+        ],
+        "yaxes": [
+          { "label": "Percent" }
+        ]
+      },
+      {
+        "id": 9,
+        "title": "Claims Rejected",
+        "type": "table",
+        "gridPos": { "x": 0, "y": 20, "w": 24, "h": 8 },
+        "targets": [
+          {
+            "expr": "topk(10, sum(rate(claims_rejected_total[24h])) by (reason))"
+          }
+        ]
+      }
+    ],
+    "refresh": "1m",
+    "time": {
+      "from": "now-7d",
+      "to": "now"
+    }
+  }
+}
