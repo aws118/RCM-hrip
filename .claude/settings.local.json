@@ -8,7 +8,10 @@
       "Bash(git commit -m 'Implement production-ready authentication system *)",
       "Bash(git commit -m 'Implement comprehensive user and tenant management API *)",
       "Bash(git commit -m 'Implement comprehensive claims API with full CRUD operations *)",
-      "PowerShell(tail -20 \"C:\\\\Users\\\\aw.Abdullah\\\\Videos\\\\RCM\\\\docs\\\\API.md\")"
+      "PowerShell(tail -20 \"C:\\\\Users\\\\aw.Abdullah\\\\Videos\\\\RCM\\\\docs\\\\API.md\")",
+      "PowerShell(Get-ChildItem -Path \"C:\\\\Users\\\\aw.abdullah\\\\Videos\\\\RCM\" -Recurse -Directory -ErrorAction SilentlyContinue | Select-Object -First 30 | ForEach-Object { $_.FullName })",
+      "Bash(Find /c/Users/aw.Abdullah/Videos/RCM -type f \\\\\\( -name \"*.env*\" ! -name \".env.example\" ! -name \".env.test\" \\\\\\))",
+      "Bash(Find /c/Users/aw.Abdullah/Videos/RCM -type f \\\\\\( -name \"*.pem\" -o -name \"*.key\" -o -name \".env\" -o -name \"secrets.json\" \\\\\\))"
     ]
   }
 }
