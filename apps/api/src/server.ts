@@ -11,6 +11,7 @@ import { createFindingsRouter } from './routes/findings.js';
 import { createDenialPredictionsRouter } from './routes/denial-predictions.js';
 import { createWorkbenchRouter } from './routes/workbench.js';
 import { createLeakageDetectionRouter } from './routes/leakage-detection.js';
+import { createIntelligenceRouter } from './routes/intelligence.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { requestLogger } from './middleware/request-logger.js';
 
@@ -50,6 +51,7 @@ app.use('/api/v1/denial-analysis', createDenialPredictionsRouter());
 app.use('/api/v1/workbench', createWorkbenchRouter());
 app.use('/api/v1/claims', createWorkbenchRouter());
 app.use('/api/v1/leakage', createLeakageDetectionRouter());
+app.use('/api/v1/intelligence', createIntelligenceRouter());
 
 // 404 handler
 app.use((req, res) => {

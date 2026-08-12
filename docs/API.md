@@ -2237,7 +2237,223 @@ Authorization: Bearer <access_token>
 
 ---
 
-## Next Endpoints (Sprint 5+)
+## Healthcare Intelligence Platform Endpoints (Phase 5)
+
+### GET /intelligence/dashboard-metrics
+
+Get comprehensive real-time metrics across all operational phases.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "metrics": {
+      "claimsMetrics": {
+        "totalClaims": 342,
+        "submittedClaims": 310,
+        "paidClaims": 290,
+        "deniedClaims": 20,
+        "averageProcessingDays": 5,
+        "submissionRate": 90.6,
+        "paymentRate": 93.5
+      },
+      "denialMetrics": {
+        "denialRate": 6.5,
+        "averageRiskProbability": 0.38,
+        "highRiskClaims": 28,
+        "criticalRiskClaims": 5,
+        "topDenialCodes": [
+          {"code": "COB", "count": 12, "rate": 3.5},
+          {"code": "AUTH", "count": 8, "rate": 2.3}
+        ]
+      },
+      "leakageMetrics": {
+        "totalDetectedLeakage": 245000,
+        "totalRecoveredLeakage": 85000,
+        "recoveryRate": 34.7,
+        "highPriorityItems": 5
+      },
+      "workbenchMetrics": {
+        "queueSize": 23,
+        "averageTimeInQueue": 2.5,
+        "slaBreach": 2,
+        "approvalRate": 87.3
+      },
+      "financialMetrics": {
+        "totalBilledAmount": 8500000,
+        "totalPaidAmount": 7895000,
+        "collectionRate": 92.9,
+        "estimatedMonthlyRevenue": 425000,
+        "leakageImpact": 2.88
+      }
+    }
+  }
+}
+```
+
+---
+
+### GET /intelligence/executive-summary
+
+Get high-level executive summary for dashboard.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "summary": {
+      "snapshot": {
+        "totalClaims": 342,
+        "submissionRate": "90.6",
+        "paymentRate": "93.5",
+        "denialRate": "6.5",
+        "collectionRate": "92.9"
+      },
+      "financialSummary": {
+        "totalBilled": 8500000,
+        "totalPaid": 7895000,
+        "estimatedMonthlyRevenue": 425000,
+        "leakagePercentage": "2.88"
+      },
+      "riskAssessment": {
+        "highRiskClaims": 28,
+        "criticalRiskClaims": 5,
+        "slaBreach": 2,
+        "queueBacklog": 23
+      },
+      "recoveryOpportunities": {
+        "totalDetected": 245000,
+        "recovered": 85000,
+        "recoveryRate": "34.7",
+        "highPriority": 5
+      }
+    }
+  }
+}
+```
+
+---
+
+### GET /intelligence/insights
+
+Get AI-generated insights and recommendations.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "insights": [
+      {
+        "id": "insight_uuid",
+        "insightType": "TREND",
+        "title": "Elevated Denial Rate Detected",
+        "description": "Denial rate is 6.5%, below industry average of 12-15%",
+        "severity": "LOW",
+        "potentialImpact": 42500,
+        "status": "NEW",
+        "createdAt": "2026-08-12T10:30:00Z"
+      },
+      {
+        "id": "insight_uuid",
+        "insightType": "OPPORTUNITY",
+        "title": "Significant Revenue Recovery Potential",
+        "description": "$245,000 in detected leakage with 34.7% recovery rate",
+        "severity": "HIGH",
+        "potentialImpact": 122500,
+        "status": "NEW",
+        "createdAt": "2026-08-12T10:30:00Z"
+      }
+    ],
+    "count": 4,
+    "critical": 1
+  }
+}
+```
+
+---
+
+### GET /intelligence/forecast/:metric
+
+Get metric forecast with 30 and 90 day projections.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Path Parameters:**
+- `metric`: denial_rate | recovery_rate | submission_rate
+
+**Query Parameters:**
+- `days`: Historical days to analyze (default 90)
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "forecast": {
+      "metric": "denial_rate",
+      "current": 6.5,
+      "projected30Days": 6.8,
+      "projected90Days": 7.5,
+      "trend": "DECLINING",
+      "confidence": 0.65,
+      "basis": "Based on 90 days of historical data with stable patterns"
+    }
+  }
+}
+```
+
+---
+
+### GET /intelligence/health-check
+
+Get system health status and alerts.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "health": {
+      "status": "HEALTHY",
+      "score": 85,
+      "issues": [
+        "SLA breaches: 2 claims",
+        "Queue backlog: 23 items pending"
+      ]
+    }
+  }
+}
+```
+
+---
+
+## Next Endpoints (Future Phases)
 
 The following endpoints will be implemented in future sprints:
 
