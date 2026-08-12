@@ -1,0 +1,23 @@
+{
+  "name": "@hrip/fhir",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "HRIP FHIR Support",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "lint": "eslint src --ext .ts",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^3.22.4",
+    "@hrip/domain": "workspace:*",
+    "@hrip/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "typescript": "^5.2.0"
+  }
+}

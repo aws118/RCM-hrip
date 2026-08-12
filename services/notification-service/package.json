@@ -1,0 +1,27 @@
+{
+  "name": "@hrip/notification-service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "HRIP Audit & Notification Service",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "lint": "eslint src --ext .ts",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "amqplib": "^0.10.3",
+    "pino": "^8.17.2",
+    "zod": "^3.22.4",
+    "@hrip/database": "workspace:*",
+    "@hrip/audit": "workspace:*",
+    "@hrip/shared": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "@types/amqplib": "^0.10.4",
+    "typescript": "^5.2.0"
+  }
+}

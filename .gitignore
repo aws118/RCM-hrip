@@ -1,0 +1,54 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+pnpm-lock.yaml
+npm-debug.log
+yarn-error.log
+
+# Build output
+dist/
+build/
+out/
+.next/
+.turbo/
+
+# Environment
+.env
+.env.local
+.env.*.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*.iml
+.DS_Store
+
+# Testing
+coverage/
+.nyc_output/
+junit.xml
+
+# Database
+*.sqlite
+*.db
+
+# Logs
+logs/
+*.log
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Temporary
+tmp/
+temp/
+
+# Docker
+.docker/
+docker-compose.override.yml

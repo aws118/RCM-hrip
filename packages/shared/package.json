@@ -1,0 +1,22 @@
+{
+  "name": "@hrip/shared",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "HRIP Shared Utilities",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc",
+    "test": "jest",
+    "lint": "eslint src --ext .ts",
+    "type-check": "tsc --noEmit"
+  },
+  "dependencies": {
+    "zod": "^3.22.4",
+    "ulid": "^2.3.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20.10.0",
+    "typescript": "^5.2.0"
+  }
+}
