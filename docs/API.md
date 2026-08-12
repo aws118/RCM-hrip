@@ -361,30 +361,394 @@ curl -X POST http://localhost:3001/api/v1/auth/refresh \
 
 ---
 
-## Next Endpoints (Phase 1)
+## User Management Endpoints
 
-The following endpoints will be implemented in Sprint 2-3:
+### POST /users
+
+Create a new user (admin only).
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "email": "newuser@hospital.local",
+  "firstName": "Jane",
+  "lastName": "Smith",
+  "password": "SecurePass123",
+  "role": "analyst"
+}
+```
+
+**Response (201):**
+```json
+{
+  "success": true,
+  "data": {
+    "user": {
+      "id": "uuid",
+      "email": "newuser@hospital.local",
+      "firstName": "Jane",
+      "lastName": "Smith",
+      "role": "analyst",
+      "status": "active",
+      "createdAt": "2026-08-12T10:30:00.000Z",
+      "updatedAt": "2026-08-12T10:30:00.000Z"
+    }
+  }
+}
+```
+
+**Errors:**
+- `CONFLICT` (409): User with email already exists
+- `VALIDATION_ERROR` (400): Password too weak or invalid data
+- `FORBIDDEN` (403): Not admin
+
+---
+
+### GET /users
+
+List users in tenant (admin/manager).
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Query Parameters:**
+- `limit`: Number of users (default: 50, max: 100)
+- `offset`: Number to skip (default: 0)
+- `status`: Filter by 'active' or 'inactive'
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "users": [...],
+    "pagination": {
+      "total": 25,
+      "limit": 50,
+      "offset": 0,
+      "hasMore": false
+    }
+  }
+}
+```
+
+---
+
+### GET /users/:id
+
+Get specific user details.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "user": {
+      "id": "uuid",
+      "email": "analyst@hospital.local",
+      "firstName": "RCM",
+      "lastName": "Analyst",
+      "role": "analyst",
+      "status": "active",
+      "lastLogin": "2026-08-12T09:15:00.000Z",
+      "createdAt": "2026-08-01T00:00:00.000Z",
+      "updatedAt": "2026-08-12T10:30:00.000Z"
+    }
+  }
+}
+```
+
+**Notes:**
+- Users can view their own profile
+- Only admins can view other users
+
+---
+
+### PUT /users/:id
+
+Update user (admin only).
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "email": "newemail@hospital.local",
+  "role": "manager",
+  "status": "inactive"
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "user": { /* updated user */ }
+  }
+}
+```
+
+---
+
+### DELETE /users/:id
+
+Delete user (admin only).
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "message": "User deleted successfully"
+  }
+}
+```
+
+---
+
+## Tenant Management Endpoints
+
+### POST /tenants
+
+Create a new tenant (admin only).
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "name": "Community Hospital"
+}
+```
+
+**Response (201):**
+```json
+{
+  "success": true,
+  "data": {
+    "tenant": {
+      "id": "uuid",
+      "name": "Community Hospital",
+      "status": "active",
+      "createdAt": "2026-08-12T10:30:00.000Z",
+      "updatedAt": "2026-08-12T10:30:00.000Z"
+    }
+  }
+}
+```
+
+---
+
+### GET /tenants
+
+List all tenants (admin only).
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Query Parameters:**
+- `limit`: Number of tenants (default: 50)
+- `offset`: Number to skip (default: 0)
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "tenants": [...],
+    "pagination": {
+      "total": 5,
+      "limit": 50,
+      "offset": 0,
+      "hasMore": false
+    }
+  }
+}
+```
+
+---
+
+### GET /tenants/:id
+
+Get specific tenant details (admin only).
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "tenant": {
+      "id": "uuid",
+      "name": "Community Hospital",
+      "status": "active",
+      "createdAt": "2026-08-01T00:00:00.000Z",
+      "updatedAt": "2026-08-12T10:30:00.000Z"
+    }
+  }
+}
+```
+
+---
+
+### PUT /tenants/:id
+
+Update tenant (admin only).
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "name": "Community Hospital - Updated",
+  "status": "active"
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "tenant": { /* updated tenant */ }
+  }
+}
+```
+
+---
+
+### DELETE /tenants/:id
+
+Delete tenant (admin only).
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Tenant deleted successfully"
+  }
+}
+```
+
+**Errors:**
+- `VALIDATION_ERROR` (400): Tenant has existing users
+
+---
+
+## Next Endpoints (Sprint 3)
+
+The following endpoints will be implemented in Sprint 3:
 
 ### Claims Endpoints
 - `GET /claims` - List claims (with filters)
-- `POST /claims` - Create claim
-- `GET /claims/{id}` - Get claim detail
-- `PUT /claims/{id}` - Update claim
+- `POST /claims` - Create claim from ingested data
+- `GET /claims/{id}` - Get claim detail with all relationships
+- `PUT /claims/{id}` - Update claim (soft corrections only)
 - `GET /claims/{id}/findings` - Get validation findings
-- `POST /claims/{id}/validate` - Validate claim
-- `GET /claims/{id}/history` - Get audit trail
+- `POST /claims/{id}/validate` - Manually trigger validation
+- `GET /claims/{id}/history` - Get claim audit trail
+- `POST /claims/{id}/notes` - Add claim note
 
 ### Queue Endpoints
-- `GET /queue` - Get work queue (with filters)
+- `GET /queue` - Get work queue (with filtering)
 - `POST /queue/assign` - Assign claim to user
+- `POST /queue/bulk-assign` - Bulk assign claims
 
 ### Rules Endpoints
-- `GET /rules` - List rules
-- `POST /rules` - Create rule
-- `PUT /rules/{id}` - Update rule
-- `DELETE /rules/{id}` - Delete rule
+- `GET /rules` - List rules (with filtering)
+- `POST /rules` - Create rule (admin only)
+- `PUT /rules/{id}` - Update rule (admin only)
+- `DELETE /rules/{id}` - Delete rule (admin only)
+- `GET /rules/{id}/versions` - Get rule version history
+
+---
+
+## Testing Endpoints
+
+### Test Login Credentials
+
+Use these credentials to test the API:
+
+**Admin User:**
+```bash
+Email: admin@hospital.local
+Password: admin123456
+```
+
+**Manager User:**
+```bash
+Email: manager@hospital.local
+Password: manager123456
+```
+
+**Analyst User:**
+```bash
+Email: analyst@hospital.local
+Password: analyst123456
+```
+
+### Test User Creation
+
+```bash
+curl -X POST http://localhost:3001/api/v1/users \
+  -H "Authorization: Bearer <admin_token>" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "email": "newanalyst@hospital.local",
+    "firstName": "New",
+    "lastName": "Analyst",
+    "password": "SecurePass123",
+    "role": "analyst"
+  }'
+```
+
+### Test User List
+
+```bash
+curl -X GET "http://localhost:3001/api/v1/users?limit=10&offset=0" \
+  -H "Authorization: Bearer <admin_token>"
+```
 
 ---
 
 **Last Updated:** 2026-08-12  
-**Status:** Phase 1 - Authentication Complete
+**Status:** Phase 1 - User & Tenant Management Complete

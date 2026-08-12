@@ -4,6 +4,8 @@ import helmet from 'helmet';
 import type { Express } from 'express';
 import { initializeDatabase } from '@hrip/database';
 import { createAuthRouter } from './routes/auth.js';
+import { createUsersRouter } from './routes/users.js';
+import { createTenantsRouter } from './routes/tenants.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { requestLogger } from './middleware/request-logger.js';
 
@@ -34,6 +36,8 @@ app.get('/health', (req, res) => {
 
 // Routes
 app.use('/api/v1/auth', createAuthRouter());
+app.use('/api/v1/users', createUsersRouter());
+app.use('/api/v1/tenants', createTenantsRouter());
 
 // 404 handler
 app.use((req, res) => {
