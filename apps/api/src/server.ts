@@ -9,6 +9,7 @@ import { createTenantsRouter } from './routes/tenants.js';
 import { createClaimsRouter } from './routes/claims.js';
 import { createFindingsRouter } from './routes/findings.js';
 import { createDenialPredictionsRouter } from './routes/denial-predictions.js';
+import { createWorkbenchRouter } from './routes/workbench.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { requestLogger } from './middleware/request-logger.js';
 
@@ -45,6 +46,8 @@ app.use('/api/v1/claims', createClaimsRouter());
 app.use('/api/v1/claims/:claimId/findings', createFindingsRouter());
 app.use('/api/v1', createDenialPredictionsRouter());
 app.use('/api/v1/denial-analysis', createDenialPredictionsRouter());
+app.use('/api/v1/workbench', createWorkbenchRouter());
+app.use('/api/v1/claims', createWorkbenchRouter());
 
 // 404 handler
 app.use((req, res) => {

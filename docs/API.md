@@ -1628,6 +1628,327 @@ Authorization: Bearer <access_token>
 
 ---
 
+## RCM Workbench Endpoints (Phase 3)
+
+### GET /workbench/queue
+
+Get work queue with filtering and statistics.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Query Parameters:**
+- `status`: Filter by PENDING|ASSIGNED|IN_PROGRESS|HOLD|COMPLETED
+- `assignedTo`: Filter by user ID
+- `priorityLevel`: Filter by HIGH|URGENT|NORMAL|LOW
+- `limit`: Results per page (default 50)
+- `offset`: Pagination offset
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "queue": {
+      "items": [
+        {
+          "id": "queue_item_uuid",
+          "claimId": "claim_uuid",
+          "queueStatus": "ASSIGNED",
+          "priorityLevel": "HIGH",
+          "assignedTo": "analyst_uuid",
+          "workflowStatus": "UNDER_REVIEW",
+          "slaDueAt": "2026-08-14T10:30:00Z",
+          "slaBreach": false,
+          "reviewCount": 2,
+          "correctionCount": 1
+        }
+      ],
+      "total": 45,
+      "stats": {
+        "pending": 12,
+        "assigned": 18,
+        "inProgress": 10,
+        "onHold": 3,
+        "completed": 2,
+        "slaBreach": 1
+      }
+    }
+  }
+}
+```
+
+---
+
+### POST /claims/:claimId/assign
+
+Assign claim to analyst.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "assignedTo": "analyst_uuid"
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Claim assigned successfully",
+    "claimId": "uuid"
+  }
+}
+```
+
+---
+
+### POST /claims/:claimId/reassign
+
+Reassign claim to different analyst.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "newAssignedTo": "new_analyst_uuid"
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Claim reassigned successfully",
+    "claimId": "uuid"
+  }
+}
+```
+
+---
+
+### POST /claims/:claimId/workflow-status
+
+Update claim workflow status.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "status": "UNDER_REVIEW"
+}
+```
+
+**Status values:** NEW | UNDER_REVIEW | NEEDS_CORRECTION | READY_FOR_APPROVAL | APPROVED | REJECTED | SUBMITTED
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Workflow status updated",
+    "claimId": "uuid"
+  }
+}
+```
+
+---
+
+### POST /claims/:claimId/hold
+
+Place claim on hold pending information.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "reason": "Waiting for authorization from payer"
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Claim placed on hold",
+    "claimId": "uuid"
+  }
+}
+```
+
+---
+
+### POST /claims/:claimId/release
+
+Release claim from hold.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Claim released from hold",
+    "claimId": "uuid"
+  }
+}
+```
+
+---
+
+### POST /claims/:claimId/request-approval
+
+Request manager approval for corrected claim.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "reason": "Claim corrected and ready for review"
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Approval requested",
+    "claimId": "uuid"
+  }
+}
+```
+
+---
+
+### POST /claims/:claimId/approve
+
+Approve claim (manager only).
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "approvalReason": "All corrections made appropriately",
+  "requiresCorrections": false,
+  "requiredCorrections": []
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Claim approved",
+    "claimId": "uuid"
+  }
+}
+```
+
+---
+
+### POST /claims/:claimId/reject
+
+Reject claim (manager only).
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "rejectionReason": "Diagnosis codes still invalid, please review ICD-10 codes"
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Claim rejected",
+    "claimId": "uuid"
+  }
+}
+```
+
+---
+
+### POST /workbench/bulk-operation
+
+Execute bulk operation on multiple claims.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "operationType": "BULK_ASSIGN",
+  "filterCriteria": {
+    "queueStatus": "PENDING",
+    "priorityLevel": "HIGH"
+  },
+  "updatePayload": {
+    "assignedTo": "manager_uuid"
+  }
+}
+```
+
+**Operation Types:** BULK_ASSIGN | BULK_UPDATE_STATUS | BULK_APPROVE | BULK_REJECT | BULK_HOLD | BULK_RELEASE
+
+**Response (202):**
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Bulk operation queued for processing",
+    "operationId": "batch_operation_uuid"
+  }
+}
+```
+
+---
+
 ## Next Endpoints (Sprint 4+)
 
 The following endpoints will be implemented in future sprints:
