@@ -1949,7 +1949,295 @@ Authorization: Bearer <access_token>
 
 ---
 
-## Next Endpoints (Sprint 4+)
+## Revenue Leakage Detection Endpoints (Phase 4)
+
+### GET /leakage/leakages
+
+List detected revenue leakages with filtering.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Query Parameters:**
+- `leakageType`: Filter by type (UNBILLED_PROCEDURE, MISSING_CHARGE, etc.)
+- `status`: Filter by status (DETECTED, APPROVED_FOR_RECOVERY, RECOVERED, etc.)
+- `severity`: Filter by HIGH|CRITICAL
+- `minAmount`: Filter by minimum amount in cents
+- `limit`: Results per page (default 50)
+- `offset`: Pagination offset
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "leakages": [
+      {
+        "id": "leakage_uuid",
+        "leakageType": "UNBILLED_PROCEDURE",
+        "estimatedAmount": 45000,
+        "severity": "HIGH",
+        "confidenceScore": 0.95,
+        "explanation": "Procedure CPT 93000 documented but no charge created",
+        "status": "DETECTED",
+        "encounterId": "encounter_uuid",
+        "serviceDate": "2026-08-10T14:30:00Z",
+        "createdAt": "2026-08-12T10:30:00Z"
+      }
+    ],
+    "count": 23
+  }
+}
+```
+
+---
+
+### POST /leakage/analyze-encounter/:encounterId
+
+Analyze single encounter for revenue leakage.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "leakages": [
+      {
+        "id": "leakage_uuid",
+        "leakageType": "UNBILLED_PROCEDURE",
+        "estimatedAmount": 45000,
+        "severity": "HIGH",
+        "confidenceScore": 0.95,
+        "explanation": "Procedure CPT 93000 documented but no charge created",
+        "encounterId": "encounter_uuid",
+        "serviceDate": "2026-08-10T14:30:00Z",
+        "recoveryOptions": ["CREATE_NEW_CHARGE", "CREATE_AMENDMENT_CLAIM"]
+      }
+    ],
+    "count": 2,
+    "totalEstimatedAmount": 85000
+  }
+}
+```
+
+---
+
+### POST /leakage/analyze-patient/:patientId
+
+Analyze all encounters for patient to identify leakage.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "leakages": [...],
+    "count": 8,
+    "totalEstimatedAmount": 325000
+  }
+}
+```
+
+---
+
+### POST /leakage/scan-missing-charges
+
+Identify encounters with missing charges.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Query Parameters:**
+- `days`: Threshold in days (default 30)
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "leakages": [
+      {
+        "id": "leakage_uuid",
+        "leakageType": "MISSING_CHARGE",
+        "estimatedAmount": 15000,
+        "severity": "HIGH",
+        "explanation": "Encounter has no associated charges despite documented procedures",
+        "encounterId": "encounter_uuid",
+        "recoveryOptions": ["REVIEW_CLINICAL_RECORDS", "CREATE_CHARGES"]
+      }
+    ],
+    "count": 5
+  }
+}
+```
+
+---
+
+### POST /leakage/analyze-claim/:claimId
+
+Analyze charges not included in claim.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "leakages": [
+      {
+        "id": "leakage_uuid",
+        "leakageType": "CHARGE_NOT_CLAIMED",
+        "estimatedAmount": 5000,
+        "severity": "MEDIUM",
+        "explanation": "Procedure CPT 99285 has a charge but was not included in claim",
+        "recoveryOptions": ["SUBMIT_AMENDED_CLAIM", "SUBMIT_NEW_CLAIM"]
+      }
+    ],
+    "count": 3,
+    "totalEstimatedAmount": 15000
+  }
+}
+```
+
+---
+
+### GET /leakage/report
+
+Generate comprehensive leakage report with analysis and recommendations.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "report": {
+      "totalEstimatedLeakage": 2450000,
+      "totalRecovered": 850000,
+      "recoveryPotential": 1600000,
+      "byType": {
+        "UNBILLED_PROCEDURE": {
+          "count": 45,
+          "amount": 1200000
+        },
+        "CHARGE_NOT_CLAIMED": {
+          "count": 23,
+          "amount": 850000
+        },
+        "MISSING_CHARGE": {
+          "count": 12,
+          "amount": 400000
+        }
+      },
+      "bySeverity": {
+        "CRITICAL": {
+          "count": 5,
+          "amount": 450000
+        },
+        "HIGH": {
+          "count": 32,
+          "amount": 1200000
+        },
+        "MEDIUM": {
+          "count": 43,
+          "amount": 800000
+        }
+      },
+      "recommendations": [
+        "Prioritize recovery of 5 critical items totaling $450k",
+        "Implement billing workflow audit - 45 procedures documented but not charged",
+        "Focus on claim submission process - 23 charges created but not claimed",
+        "Recovery rate is 35% - implement structured recovery process"
+      ]
+    }
+  }
+}
+```
+
+---
+
+### POST /leakage/:leakageId/approve-recovery
+
+Approve recovery action for leakage item.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "recoveryMethod": "CREATE_AMENDMENT_CLAIM"
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Recovery approved",
+    "leakageId": "uuid"
+  }
+}
+```
+
+---
+
+### POST /leakage/:leakageId/record-recovery
+
+Record actual recovery of leakage item.
+
+**Headers:**
+```
+Authorization: Bearer <access_token>
+```
+
+**Request:**
+```json
+{
+  "recoveredAmount": 40500,
+  "recoveryMethod": "AMENDED_CLAIM_PAID"
+}
+```
+
+**Response (200):**
+```json
+{
+  "success": true,
+  "data": {
+    "message": "Recovery recorded",
+    "leakageId": "uuid"
+  }
+}
+```
+
+---
+
+## Next Endpoints (Sprint 5+)
 
 The following endpoints will be implemented in future sprints:
 
