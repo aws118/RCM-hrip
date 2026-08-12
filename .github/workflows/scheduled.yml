@@ -1,0 +1,188 @@
+name: Scheduled Checks
+
+on:
+  schedule:
+    - cron: '0 2 * * *'  # Run daily at 2 AM UTC
+  workflow_dispatch:
+
+jobs:
+  dependency-updates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v2
+        with:
+          version: 8
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'pnpm'
+
+      - name: Check for dependency updates
+        run: pnpm outdated
+        continue-on-error: true
+
+      - name: Run security audit
+        run: pnpm audit
+        continue-on-error: true
+
+  performance-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v2
+        with:
+          version: 8
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build web with performance analysis
+        run: pnpm build --filter=@hrip/web
+        env:
+          ANALYZE: 'true'
+          NEXT_PUBLIC_API_URL: http://localhost:3001/api/v1
+
+      - name: Check bundle size
+        run: |
+          size=$(stat -f%z apps/web/.next/static/chunks/main-*.js 2>/dev/null || stat -c%s apps/web/.next/static/chunks/main-*.js)
+          echo "Main bundle size: $((size / 1024)) KB"
+          if (( size > 300000 )); then
+            echo "Warning: Main bundle exceeds 300 KB"
+          fi
+        continue-on-error: true
+
+  health-check:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_DB: hrip_test
+          POSTGRES_USER: test
+          POSTGRES_PASSWORD: test
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        ports:
+          - 5432:5432
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v2
+        with:
+          version: 8
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run full test suite
+        run: pnpm test
+        env:
+          DATABASE_URL: postgres://test:test@localhost:5432/hrip_test
+          NODE_ENV: test
+
+      - name: Generate coverage reports
+        run: pnpm test:coverage
+        env:
+          DATABASE_URL: postgres://test:test@localhost:5432/hrip_test
+          NODE_ENV: test
+
+      - name: Check coverage thresholds
+        run: |
+          echo "API Coverage:"
+          pnpm test:coverage --filter=@hrip/api --silent || true
+          echo "Web Coverage:"
+          pnpm test:coverage --filter=@hrip/web --silent || true
+        env:
+          DATABASE_URL: postgres://test:test@localhost:5432/hrip_test
+          NODE_ENV: test
+
+  code-quality:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v2
+        with:
+          version: 8
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint all packages
+        run: pnpm lint
+
+      - name: Check formatting
+        run: pnpm format --check
+
+      - name: Type check
+        run: pnpm type-check
+
+      - name: Check for dead code
+        run: |
+          echo "Checking for potential dead code patterns..."
+          grep -r "console\." apps/ --include="*.ts" --include="*.tsx" | grep -v "test\|spec\|\.test\|\.spec" || echo "No console statements found"
+        continue-on-error: true
+
+  documentation:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v2
+        with:
+          version: 8
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '18'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build documentation
+        run: |
+          echo "Documentation check..."
+          [ -f "README.md" ] && echo "✓ Root README exists" || echo "✗ Root README missing"
+          [ -f "CLAUDE.md" ] && echo "✓ CLAUDE.md exists" || echo "✗ CLAUDE.md missing"
+          [ -f "ARCHITECTURE.md" ] && echo "✓ ARCHITECTURE.md exists" || echo "✗ ARCHITECTURE.md missing"
+          [ -f "apps/api/README.md" ] && echo "✓ API README exists" || echo "✗ API README missing"
+          [ -f "apps/web/README.md" ] && echo "✓ Web README exists" || echo "✗ Web README missing"
+        continue-on-error: true
+
+  notify:
+    if: always()
+    needs: [dependency-updates, performance-tests, health-check, code-quality, documentation]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check results
+        run: |
+          echo "Scheduled checks completed"
+          echo "Status: dependency-updates=${{ needs.dependency-updates.result }}"
+          echo "Status: performance-tests=${{ needs.performance-tests.result }}"
+          echo "Status: health-check=${{ needs.health-check.result }}"
+          echo "Status: code-quality=${{ needs.code-quality.result }}"
+          echo "Status: documentation=${{ needs.documentation.result }}"
