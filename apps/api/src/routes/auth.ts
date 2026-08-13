@@ -2,14 +2,15 @@ import { Router, Request, Response, NextFunction } from 'express';
 import { z } from 'zod';
 import { loginUser, refreshAccessToken, logoutUser } from '../services/auth.service.js';
 import { authenticate, requireAuth, AuthenticatedRequest } from '../middleware/auth.js';
+import { authLimiter, passwordResetLimiter } from '../middleware/rate-limit.js';
 
 const loginSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  email: z.string().email('Invalid email address').max(255, 'Email address too long'),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(255, 'Password too long'),
 });
 
 const refreshSchema = z.object({
-  refreshToken: z.string().min(1, 'Refresh token required'),
+  refreshToken: z.string().min(1, 'Refresh token required').max(1000, 'Refresh token too long'),
 });
 
 export function createAuthRouter(): Router {
@@ -18,9 +19,11 @@ export function createAuthRouter(): Router {
   /**
    * POST /api/v1/auth/login
    * Authenticate user and return access + refresh tokens
+   * Rate limited: 5 attempts per 15 minutes to prevent brute force
    */
   router.post(
     '/login',
+    authLimiter,
     async (req: Request, res: Response, next: NextFunction): Promise<void> => {
       try {
         const input = loginSchema.parse(req.body);
@@ -35,9 +38,11 @@ export function createAuthRouter(): Router {
   /**
    * POST /api/v1/auth/refresh
    * Generate new access token from refresh token
+   * Rate limited: 5 attempts per 15 minutes
    */
   router.post(
     '/refresh',
+    authLimiter,
     async (req: Request, res: Response, next: NextFunction): Promise<void> => {
       try {
         const input = refreshSchema.parse(req.body);
@@ -137,6 +142,19 @@ export function createAuthRouter(): Router {
       } catch (error) {
         next(error);
       }
+    }
+  );
+
+  /**
+   * GET /api/v1/auth/csrf-token
+   * Get CSRF token for state-changing requests
+   */
+  router.get(
+    '/csrf-token',
+    (req: Request, res: Response): void => {
+      res.json({
+        csrfToken: (req as any).csrfToken(),
+      });
     }
   );
 

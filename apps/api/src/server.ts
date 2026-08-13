@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
+import cookieParser from 'cookie-parser';
 import type { Express } from 'express';
 import { initializeDatabase } from '@hrip/database';
 import { createAuthRouter } from './routes/auth.js';
@@ -14,23 +15,77 @@ import { createLeakageDetectionRouter } from './routes/leakage-detection.js';
 import { createIntelligenceRouter } from './routes/intelligence.js';
 import { errorHandler } from './middleware/error-handler.js';
 import { requestLogger } from './middleware/request-logger.js';
+import {
+  authLimiter,
+  generalLimiter,
+  bulkOperationLimiter,
+  passwordResetLimiter
+} from './middleware/rate-limit.js';
+import { initializeCsrf, csrfErrorHandler } from './middleware/csrf.js';
 
 const app: Express = express();
 const PORT = process.env.API_PORT || 3001;
 
-// Security middleware
-app.use(helmet());
+// Security middleware - Helmet with enhanced CSP
 app.use(
-  cors({
-    origin: process.env.CORS_ORIGIN || 'http://localhost:3000',
-    credentials: true,
-    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:', 'https:'],
+        connectSrc: ["'self'", process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3000'],
+        frameSrc: ["'none'"],
+        baseUri: ["'self'"],
+        formAction: ["'self'"],
+        upgradeInsecureRequests: process.env.NODE_ENV === 'production' ? [] : null,
+      },
+    },
+    hsts: {
+      maxAge: 31536000, // 1 year
+      includeSubDomains: true,
+      preload: true,
+    },
   })
 );
 
-// Request parsing
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ limit: '10mb', extended: true }));
+// CORS with secure defaults
+app.use(
+  cors({
+    origin: (origin, callback) => {
+      const allowedOrigins = (process.env.CORS_ORIGINS || process.env.CORS_ORIGIN || 'http://localhost:3000')
+        .split(',')
+        .map((o) => o.trim());
+
+      // Allow requests with no origin (e.g., mobile apps, Postman)
+      if (!origin) {
+        callback(null, true);
+        return;
+      }
+
+      if (allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error('Not allowed by CORS'));
+      }
+    },
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token'],
+    maxAge: 86400, // 24 hours
+  })
+);
+
+// Cookie parser (required for CSRF and HttpOnly cookies)
+app.use(cookieParser());
+
+// CSRF protection
+initializeCsrf(app);
+
+// Request parsing with size limits per endpoint
+app.use(express.json({ limit: '1mb' })); // Default strict limit
+app.use(express.urlencoded({ limit: '1mb', extended: true }));
 
 // Logging
 app.use(requestLogger);

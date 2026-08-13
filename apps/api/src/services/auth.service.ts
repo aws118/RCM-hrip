@@ -43,20 +43,16 @@ export async function loginUser(request: LoginRequest): Promise<LoginResponse> {
   // Find user
   const user = await db('users').where('email', email).first();
 
-  if (!user) {
-    throw new UserNotFoundError(email);
-  }
-
-  // Check if user is active
-  if (user.status !== 'active') {
-    throw new UserInactiveError();
+  // Use generic error for both missing and inactive users to prevent email enumeration
+  if (!user || user.status !== 'active') {
+    throw new InvalidCredentialsError('Invalid email or password');
   }
 
   // Verify password
   const passwordValid = await verifyPassword(password, user.password_hash);
 
   if (!passwordValid) {
-    throw new InvalidCredentialsError();
+    throw new InvalidCredentialsError('Invalid email or password');
   }
 
   // Update last login

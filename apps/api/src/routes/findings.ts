@@ -14,21 +14,21 @@ import {
 import { authenticate, authorize, AuthenticatedRequest } from '../middleware/auth.js';
 
 const createFindingSchema = z.object({
-  findingType: z.string().min(1),
+  findingType: z.string().min(1).max(100),
   severity: z.enum(['PASS', 'WARNING', 'ERROR', 'BLOCK']),
-  title: z.string().min(1),
-  description: z.string().min(1),
-  explanation: z.string().min(1),
-  evidence: z.string().min(1),
-  recommendedAction: z.string().min(1),
+  title: z.string().min(1).max(255),
+  description: z.string().min(1).max(1000),
+  explanation: z.string().min(1).max(2000),
+  evidence: z.string().min(1).max(2000),
+  recommendedAction: z.string().min(1).max(1000),
   relatedEntity: z
     .object({
       type: z.enum(['diagnosis', 'procedure', 'charge', 'coverage', 'provider', 'patient']),
-      id: z.string(),
-      value: z.string().optional(),
+      id: z.string().max(100),
+      value: z.string().max(500).optional(),
     })
     .optional(),
-  ruleId: z.string().optional(),
+  ruleId: z.string().max(100).optional(),
   ruleVersion: z.number().optional(),
   confidenceScore: z.number().min(0).max(1).optional(),
   source: z.enum(['deterministic', 'ai']),

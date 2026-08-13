@@ -10,11 +10,11 @@ import {
 import { authenticate, authorize, AuthenticatedRequest } from '../middleware/auth.js';
 
 const createTenantSchema = z.object({
-  name: z.string().min(1, 'Tenant name is required'),
+  name: z.string().min(1, 'Tenant name is required').max(255),
 });
 
 const updateTenantSchema = z.object({
-  name: z.string().min(1, 'Tenant name cannot be empty').optional(),
+  name: z.string().min(1, 'Tenant name cannot be empty').max(255).optional(),
   status: z.enum(['active', 'inactive']).optional(),
 });
 

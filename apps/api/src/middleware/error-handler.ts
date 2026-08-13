@@ -16,6 +16,7 @@ export function errorHandler(
   res: Response,
   _next: NextFunction
 ): void {
+  // Log full error with stack trace for debugging
   console.error('Error:', error);
 
   let response: ErrorResponse = {
@@ -26,6 +27,7 @@ export function errorHandler(
     },
   };
 
+  // Handle authentication errors with details
   if (error instanceof AuthError) {
     response = {
       success: false,
@@ -38,13 +40,17 @@ export function errorHandler(
     return;
   }
 
+  // Handle regular errors
   if (error instanceof Error) {
-    // Don't expose internal error messages in production
+    // Only expose error details in development, never in production
     if (process.env.NODE_ENV === 'development') {
       response.error.message = error.message;
       response.error.details = {
         stack: error.stack,
       };
+    } else {
+      // In production, always mask error messages to prevent information leakage
+      response.error.message = 'An unexpected error occurred';
     }
   }
 

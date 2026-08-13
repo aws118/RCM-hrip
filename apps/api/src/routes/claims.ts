@@ -15,69 +15,69 @@ import {
 import { authenticate, authorize, AuthenticatedRequest } from '../middleware/auth.js';
 
 const createClaimSchema = z.object({
-  claimId: z.string().min(1),
-  patientId: z.string().min(1),
-  encounterId: z.string().min(1),
-  payerId: z.string().min(1),
-  providerNPI: z.string().min(1),
-  billType: z.string().min(1),
-  frequencyCode: z.string().min(1),
-  admissionDate: z.string(),
-  dischargeDate: z.string().optional(),
+  claimId: z.string().min(1).max(100),
+  patientId: z.string().min(1).max(100),
+  encounterId: z.string().min(1).max(100),
+  payerId: z.string().min(1).max(100),
+  providerNPI: z.string().min(1).max(20),
+  billType: z.string().min(1).max(10),
+  frequencyCode: z.string().min(1).max(10),
+  admissionDate: z.string().max(50),
+  dischargeDate: z.string().max(50).optional(),
   sourceSystem: z.enum(['trakcare', 'hl7', 'fhir', 'csv', 'json', 'manual']),
-  externalId: z.string().optional(),
+  externalId: z.string().max(100).optional(),
 });
 
 const updateClaimSchema = z.object({
-  payerId: z.string().optional(),
-  providerNPI: z.string().optional(),
-  billType: z.string().optional(),
-  frequencyCode: z.string().optional(),
-  admissionDate: z.string().optional(),
-  dischargeDate: z.string().optional(),
+  payerId: z.string().max(100).optional(),
+  providerNPI: z.string().max(20).optional(),
+  billType: z.string().max(10).optional(),
+  frequencyCode: z.string().max(10).optional(),
+  admissionDate: z.string().max(50).optional(),
+  dischargeDate: z.string().max(50).optional(),
 });
 
 const diagnosisSchema = z.object({
-  code: z.string().min(1),
-  codeSystem: z.string().min(1),
-  description: z.string().min(1),
+  code: z.string().min(1).max(50),
+  codeSystem: z.string().min(1).max(50),
+  description: z.string().min(1).max(255),
   diagnosisType: z.enum(['primary', 'secondary', 'external', 'comorbidity']),
   sequenceNumber: z.number().optional(),
-  presentOnAdmission: z.string().optional(),
-  onsetDate: z.string().optional(),
-  resolvedDate: z.string().optional(),
+  presentOnAdmission: z.string().max(10).optional(),
+  onsetDate: z.string().max(50).optional(),
+  resolvedDate: z.string().max(50).optional(),
 });
 
 const procedureSchema = z.object({
-  code: z.string().min(1),
-  codeSystem: z.string().min(1),
-  description: z.string().min(1),
-  serviceDate: z.string(),
-  providerNPI: z.string().min(1),
+  code: z.string().min(1).max(50),
+  codeSystem: z.string().min(1).max(50),
+  description: z.string().min(1).max(255),
+  serviceDate: z.string().max(50),
+  providerNPI: z.string().min(1).max(20),
   units: z.number().optional(),
-  modifiers: z.array(z.string()).optional(),
-  laterality: z.string().optional(),
-  relatedDiagnoses: z.array(z.string()).optional(),
+  modifiers: z.array(z.string().max(50)).optional(),
+  laterality: z.string().max(10).optional(),
+  relatedDiagnoses: z.array(z.string().max(50)).optional(),
 });
 
 const chargeSchema = z.object({
-  procedureId: z.string().optional(),
-  chargeCode: z.string().min(1),
-  description: z.string().min(1),
+  procedureId: z.string().max(100).optional(),
+  chargeCode: z.string().min(1).max(50),
+  description: z.string().min(1).max(255),
   amount: z.number().positive(),
   units: z.number().positive(),
   rate: z.number().positive(),
-  serviceDate: z.string(),
+  serviceDate: z.string().max(50),
   sequenceNumber: z.number().optional(),
 });
 
 const noteSchema = z.object({
-  text: z.string().min(1),
+  text: z.string().min(1).max(5000),
   noteType: z.enum(['internal', 'correction', 'review']),
 });
 
 const assignSchema = z.object({
-  userId: z.string().min(1),
+  userId: z.string().min(1).max(100),
 });
 
 export function createClaimsRouter(): Router {

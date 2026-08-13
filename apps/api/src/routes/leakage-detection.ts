@@ -13,12 +13,12 @@ import { getRevenueLeakageRepository } from '../repositories/revenue-leakage.rep
 import { authenticate, authorize, AuthenticatedRequest } from '../middleware/auth.js';
 
 const approveRecoverySchema = z.object({
-  recoveryMethod: z.string().min(1),
+  recoveryMethod: z.string().min(1).max(255),
 });
 
 const recordRecoverySchema = z.object({
   recoveredAmount: z.number().positive(),
-  recoveryMethod: z.string().min(1),
+  recoveryMethod: z.string().min(1).max(255),
 });
 
 export function createLeakageDetectionRouter(): Router {

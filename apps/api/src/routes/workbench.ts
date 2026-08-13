@@ -35,21 +35,21 @@ const updateWorkflowSchema = z.object({
 });
 
 const holdClaimSchema = z.object({
-  reason: z.string().min(1),
+  reason: z.string().min(1).max(1000),
 });
 
 const requestApprovalSchema = z.object({
-  reason: z.string().optional(),
+  reason: z.string().max(1000).optional(),
 });
 
 const approveClaimSchema = z.object({
-  approvalReason: z.string().min(1),
+  approvalReason: z.string().min(1).max(1000),
   requiresCorrections: z.boolean().optional(),
-  requiredCorrections: z.array(z.string()).optional(),
+  requiredCorrections: z.array(z.string().max(500)).optional(),
 });
 
 const rejectClaimSchema = z.object({
-  rejectionReason: z.string().min(1),
+  rejectionReason: z.string().min(1).max(1000),
 });
 
 const bulkOperationSchema = z.object({

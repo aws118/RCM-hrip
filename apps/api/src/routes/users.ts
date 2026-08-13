@@ -10,17 +10,17 @@ import {
 import { authenticate, authorize, AuthenticatedRequest } from '../middleware/auth.js';
 
 const createUserSchema = z.object({
-  email: z.string().email('Invalid email address'),
-  firstName: z.string().min(1, 'First name is required'),
-  lastName: z.string().min(1, 'Last name is required'),
-  password: z.string().min(8, 'Password must be at least 8 characters'),
+  email: z.string().email('Invalid email address').max(255),
+  firstName: z.string().min(1, 'First name is required').max(100),
+  lastName: z.string().min(1, 'Last name is required').max(100),
+  password: z.string().min(8, 'Password must be at least 8 characters').max(255),
   role: z.enum(['admin', 'manager', 'analyst']),
 });
 
 const updateUserSchema = z.object({
-  email: z.string().email('Invalid email address').optional(),
-  firstName: z.string().min(1, 'First name cannot be empty').optional(),
-  lastName: z.string().min(1, 'Last name cannot be empty').optional(),
+  email: z.string().email('Invalid email address').max(255).optional(),
+  firstName: z.string().min(1, 'First name cannot be empty').max(100).optional(),
+  lastName: z.string().min(1, 'Last name cannot be empty').max(100).optional(),
   role: z.enum(['admin', 'manager', 'analyst']).optional(),
   status: z.enum(['active', 'inactive']).optional(),
 });
